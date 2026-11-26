@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090d">
+<title>CHESS.AI — Practice & Analysis</title>
+<style>
+:root{color-scheme:dark;--bg:#09090d;--panel:#13131b;--panel2:#1b1b26;--line:#343444;--red:#ff3d50;--muted:#a5a5b5;--light:#eee2ce;--dark:#8b6a56}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#32101a 0,transparent 45%),var(--bg);color:#f6f4f5;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1080px;margin:auto;padding:22px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border:1px solid #8e2535;border-radius:12px;display:grid;place-items:center;color:var(--red);font-size:22px;background:#1b0d12}
+h1{font-size:18px;letter-spacing:.12em;margin:0}.sub{font-size:11px;color:var(--muted);letter-spacing:.12em}
+.pill{border:1px solid #285b43;color:#8ff0b5;padding:5px 10px;border-radius:99px;font-size:11px;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(280px,620px) minmax(260px,1fr);gap:18px;align-items:start}
+.panel{background:linear-gradient(160deg,#171720,#101016);border:1px solid var(--line);border-radius:17px;padding:15px;box-shadow:0 14px 45px #0005}
+.board-wrap{max-width:620px;margin:auto}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #29232a;border-radius:8px;overflow:hidden;touch-action:manipulation}
+.square{border:0;border-radius:0;aspect-ratio:1;display:grid;place-items:center;position:relative;padding:0;font-size:clamp(27px,7vw,61px);line-height:1;cursor:pointer;color:#17131a;text-shadow:0 1px 1px #fff8}
+.square.light{background:var(--light)}.square.dark{background:var(--dark);color:#fff;text-shadow:0 2px 2px #000}
+.square.selected{box-shadow:inset 0 0 0 4px #ffda58}.square.last{background-image:linear-gradient(#f7e34d55,#f7e34d55)}
+.square.target:after{content:"";position:absolute;width:23%;height:23%;border-radius:50%;background:#163e2d88}
+.square.capture:after{content:"";position:absolute;inset:4px;border:4px solid #a51e32aa;border-radius:50%}
+.coord{position:absolute;font-size:10px;left:4px;top:2px;color:#24202a;text-shadow:none;font-weight:700}.dark .coord{color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button,.button{background:#252531;color:#f4f2f5;border:1px solid #414151;border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:#c63a4b}button.primary{background:#a51f35;border-color:#d83b50}button:disabled{opacity:.4;cursor:not-allowed}
+h2{font-size:13px;letter-spacing:.12em;color:#ff7582;margin:0 0 12px}
+.status{padding:11px 12px;background:#1c1720;border:1px solid #4a2934;border-radius:10px;margin:0 0 12px}
+.statline{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted);margin:8px 0}
+.statline strong{color:#f4f0f2;font-weight:600;text-align:right}
+select,input{width:100%;background:#0d0d13;color:#fff;border:1px solid #414151;border-radius:9px;padding:10px;font:inherit}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
+.move-list{max-height:190px;overflow:auto;background:#0d0d13;border:1px solid #30303b;border-radius:10px;padding:9px;font-variant-numeric:tabular-nums}
+.move-row{display:grid;grid-template-columns:35px 1fr 1fr;gap:8px;padding:4px 2px;font-size:13px}.move-row:nth-child(even){background:#ffffff08}
+.note{color:var(--muted);font-size:12px}.recommend{font-size:20px;font-weight:700;color:#fff;margin:3px 0 5px}.eval{color:#ff9aa4;font-size:13px}
+footer{margin-top:18px;color:#858594;font-size:11px;text-align:center}
+@media(max-width:760px){main{padding:14px 10px 28px}.layout{grid-template-columns:1fr}.panel{padding:12px}header{margin-bottom:14px}.square{font-size:clamp(27px,10vw,54px)}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><div class="mark">♞</div><div><h1>CHESS.AI</h1><div class="sub">PRACTICE • ANALYSIS • TRAINING</div></div></div>
+  <span class="pill">LOCAL PRACTICE MODE</span>
+</header>
+<div class="layout">
+<section class="panel">
+  <div class="board-wrap">
+    <div id="board" class="board" role="group" aria-label="Chessboard"></div>
+    <div class="controls">
+      <button id="undo">↶ Undo</button><button id="reset">Reset</button><button id="flip">Flip board</button>
+      <button id="hint" class="primary">Find best move</button>
+    </div>
+  </div>
+</section>
+<aside class="panel">
+  <h2>POSITION STATUS</h2>
+  <div id="status" class="status">Loading chess rules…</div>
+  <div class="statline"><span>Side to move</span><strong id="turn">White</strong></div>
+  <div class="statline"><span>Move number</span><strong id="moveNo">1</strong></div>
+  <div class="statline"><span>Material balance</span><strong id="material">0.0</strong></div>
+  <hr style="border:0;border-top:1px solid #30303b;margin:15px 0">
+  <h2>ENGINE ANALYSIS</h2>
+  <div class="recommend" id="bestMove">No recommendation yet</div>
+  <div class="eval" id="evaluation">Run analysis to evaluate this position.</div>
+  <label for="depth">Search depth</label>
+  <select id="depth"><option value="1">1 — quick</option><option value="2" selected>2 — balanced</option><option value="3">3 — deeper</option></select>
+  <p class="note">This lightweight built-in engine is intended for learning and practice. It is not Stockfish and may miss strong tactics.</p>
+  <hr style="border:0;border-top:1px solid #30303b;margin:15px 0">
+  <h2>MOVE HISTORY</h2>
+  <div id="history" class="move-list">No moves played.</div>
+  <label for="fen">Load a FEN position</label>
+  <input id="fen" spellcheck="false" placeholder="Paste FEN here">
+  <div class="controls"><button id="loadFen">Load position</button><button id="copyFen">Copy FEN</button></div>
+  <p class="note" id="message" aria-live="polite">Select a piece, then select a highlighted legal destination.</p>
+</aside>
+</div>
+<footer>CHESS.AI is a standalone practice tool. Do not use engine recommendations during games where outside assistance is prohibited.</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+(() => {
+"use strict";
+if(typeof Chess === "undefined"){
+  document.getElementById("status").textContent="Could not load chess rules. Check your internet connection and reload.";
+  return;
+}
+const game = new Chess();
+const boardEl=document.getElementById("board");
+const $=id=>document.getElementById(id);
+const glyph={wk:"♔",wq:"♕",wr:"♖",wb:"♗",wn:"♘",wp:"♙",bk:"♚",bq:"♛",br:"♜",bb:"♝",bn:"♞",bp:"♟"};
+let selected=null, legal=[], flipped=false, lastMove=null, busy=false;
+const files="abcdefgh";
+function squareName(row,col){return files[col]+(8-row)}
+function render(){
+  boardEl.innerHTML="";
+  const rows=Array.from({length:8},(_,i)=>i), cols=Array.from({length:8},(_,i)=>i);
+  if(flipped){rows.reverse();cols.reverse()}
+  const moves=selected?game.moves({square:selected,verbose:true}):[];
+  const destinations=new Set(moves.map(m=>m.to));
+  for(const r of rows)for(const c of cols){
+    const name=squareName(r,c),piece=game.get(name),btn=document.createElement("button");
+    btn.className="square "+(((r+c)%2===0)?"light":"dark");
+    if(name===selected)btn.classList.add("selected");
+    if(lastMove&&(name===lastMove.from||name===lastMove.to))btn.classList.add("last");
+    if(destinations.has(name))btn.classList.add(piece?"capture":"target");
+    btn.setAttribute("aria-label",name+(piece? " "+piece.color+" "+piece.type:" empty"));
+    if(piece)btn.textContent=glyph[piece.color+piece.type];
+    if((!flipped&&c===0)||(flipped&&c===7)){const co=document.createElement("span");co.className="coord";co.textContent=8-r;btn.appendChild(co)}
+    if((!flipped&&r===7)||(flipped&&r===0)){const co=document.createElement("span");co.className="coord";co.style.left="auto";co.style.right="4px";co.style.top="auto";co.style.bottom="2px";co.textContent=files[c];btn.appendChild(co)}
+    btn.addEventListener("click",()=>onSquare(name));
+    boardEl.appendChild(btn);
+  }
+  updateInfo();
+}
+function onSquare(sq){
+  if(busy||game.game_over())return;
+  const piece=game.get(sq);
+  if(selected){
+    const candidates=game.moves({square:selected,verbose:true}).filter(m=>m.to===sq);
+    if(candidates.length){
+      let promotion="q";
+      if(candidates.some(m=>m.flags.includes("p"))){
+        const answer=prompt("Promote to q (queen), r (rook), b (bishop), or n (knight):","q");
+        if(answer===null){selected=null;render();return}
+        promotion=answer.toLowerCase();
+        if(!["q","r","b","n"].includes(promotion)){setMessage("Invalid promotion choice. Try again.");return}
+      }
+      const move=game.move({from:selected,to:sq,promotion});
+      if(move){lastMove=move;selected=null;render();setMessage("Legal move played: "+move.san);return}
+    }
+  }
+  if(piece&&piece.color===game.turn()){
+    selected=sq;render();setMessage("Selected "+sq+". Choose a highlighted destination.");
+  }else{selected=null;render();setMessage("That is not a legal destination.")}
+}
+function updateInfo(){
+  $("turn").textContent=game.turn()==="w"?"White":"Black";
+  $("moveNo").textContent=game.move_number();
+  $("status").textContent=game.in_checkmate()?"Checkmate":game.in_draw()?"Draw":game.in_check()?"Check":game.turn()==="w"?"White to move":"Black to move";
+  $("material").textContent=materialBalance().toFixed(1);
+  const history=game.history();
+  if(!history.length){$("history").textContent="No moves played."}
+  else{
+    let rows="";
+    for(let i=0;i<history.length;i+=2){
+      rows+=`<div class="move-row"><span>${Math.floor(i/2)+1}.</span><span>${history[i]||""}</span><span>${history[i+1]||""}</span></div>`;
+    }
+    $("history").innerHTML=rows;
+    $("history").scrollTop=$("history").scrollHeight;
+  }
+}
+function materialBalance(){
+  const values={p:1,n:3.2,b:3.3,r:5,q:9,k:0};let score=0;
+  for(const row of game.board())for(const p of row)if(p)score+=(p.color==="w"?1:-1)*values[p.type];
+  return score;
+}
+function setMessage(s){$("message").textContent=s}
+function evaluatePosition(){
+  const values={p:100,n:320,b:330,r:500,q:900,k:0};
+  let score=0, bishops={w:0,b:0};
+  const b=game.board();
+  for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+    const p=b[r][c];if(!p)continue;
+    const sign=p.color==="w"?1:-1,advance=p.color==="w"?6-r:r-1;
+    score+=sign*values[p.type];
+    if(p.type==="p")score+=sign*advance*7;
+    if(p.type==="n"||p.type==="b")score+=sign*(3.5-Math.abs(3.5-c))*5;
+    if(p.type==="b")bishops[p.color]++;
+  }
+  if(bishops.w>=2)score+=28;if(bishops.b>=2)score-=28;
+  return game.turn()==="w"?score:-score;
+}
+function search(depth,alpha,beta,ply){
+  if(game.in_checkmate())return -100000+ply;
+  if(game.in_draw()||game.in_stalemate()||game.insufficient_material())return 0;
+  if(depth===0)return evaluatePosition();
+  const moves=game.moves({verbose:true});
+  moves.sort((a,b)=>(b.captured?1:0)-(a.captured?1:0));
+  let best=-Infinity;
+  for(const m of moves){
+    game.move(m);
+    const score=-search(depth-1,-beta,-alpha,ply+1);
+    game.undo();
+    if(score>best)best=score;
+    if(score>alpha)alpha=score;
+    if(alpha>=beta)break;
+  }
+  return best;
+}
+async function findBest(){
+  if(busy)return;
+  if(game.game_over()){setMessage("The game is over. Reset or load another position.");return}
+  busy=true;$("hint").disabled=true;$("bestMove").textContent="Analyzing…";$("evaluation").textContent="Searching legal continuations…";
+  await new Promise(r=>setTimeout(r,30));
+  const depth=Number($("depth").value),moves=game.moves({verbose:true});
+  let best=null,bestScore=-Infinity,alpha=-Infinity;
+  for(const m of moves){
+    game.move(m);
+    const score=-search(depth-1,-Infinity,-alpha,1);
+    game.undo();
+    if(score>bestScore){bestScore=score;best=m}
+    if(score>alpha)alpha=score;
+    await new Promise(r=>setTimeout(r,0));
+  }
+  if(best){
+    const notation=best.san;
+    $("bestMove").textContent=best.from+" → "+best.to+" ("+notation+")";
+    $("evaluation").textContent="Approx. evaluation: "+(bestScore/100).toFixed(2)+" from the side-to-move perspective · depth "+depth;
+    setMessage("Suggested practice move: "+notation+". Play it on this board to continue.");
+    selected=best.from;render();
+  }
+  busy=false;$("hint").disabled=false;
+}
+$("undo").addEventListener("click",()=>{if(busy)return;const m=game.undo();if(m){lastMove=null;const h=game.history({verbose:true});if(h.length)lastMove=h[h.length-1];selected=null;render();$("bestMove").textContent="No recommendation yet";$("evaluation").textContent="Run analysis to evaluate this position.";setMessage("Last move undone.")}});
+$("reset").addEventListener("click",()=>{if(busy)return;game.reset();selected=null;lastMove=null;$("bestMove").textContent="No recommendation yet";$("evaluation").textContent="Run analysis to evaluate this position.";render();setMessage("Starting position restored.")});
+$("flip").addEventListener("click",()=>{flipped=!flipped;render()});
+$("hint").addEventListener("click",findBest);
+$("loadFen").addEventListener("click",()=>{if(busy)return;const fen=$("fen").value.trim();if(!fen){setMessage("Paste a FEN position first.");return}if(game.load(fen)){selected=null;lastMove=null;render();setMessage("FEN position loaded.")}else setMessage("Invalid FEN. Check the notation and try again.")});
+$("copyFen").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(game.fen());setMessage("Current FEN copied.")}catch(e){$("fen").value=game.fen();setMessage("Clipboard unavailable; FEN placed in the input field.")}});
+render();setMessage("Ready. Select a piece, then a highlighted legal destination.");
+})();
+</script>
+</body>
+</html>
